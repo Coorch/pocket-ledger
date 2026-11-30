@@ -26,3 +26,43 @@ it.each([
   await Promise.all(writes);
   expect(put).toHaveBeenCalledTimes(cached ? 1 : 0);
 });
+
+it('子路径部署（/pocket-ledger/）时正确预缓存并在断网导航时回退到子路径 index.html', async () => {
+  const listeners = {};
+  const stored = new Map();
+  const pageOrigin = 'https://coorch.github.io';
+  runInNewContext(script, {
+    URL,
+    Request,
+    Response,
+    self: {
+      ledgerBuild: { version: 'sub1', base: '/pocket-ledger/', assets: ['/pocket-ledger/assets/app.js'] },
+      location: { origin: pageOrigin, href: `${pageOrigin}/pocket-ledger/sw.js` },
+      skipWaiting: () => Promise.resolve(),
+      addEventListener: (name, fn) => { listeners[name] = fn; },
+    },
+    fetch: async () => { throw new Error('offline'); },
+    caches: {
+      open: async () => ({
+        addAll: async requests => {
+          for (const req of requests) stored.set(req.url, { url: req.url });
+        },
+      }),
+      match: async key => stored.get(typeof key === 'string' ? key : key.url),
+    },
+  });
+  let installPromise;
+  listeners.install({ waitUntil: p => { installPromise = p; } });
+  await installPromise;
+  expect(stored.has(`${pageOrigin}/pocket-ledger/index.html`)).toBe(true);
+  expect(stored.has(`${pageOrigin}/pocket-ledger/assets/app.js`)).toBe(true);
+
+  const respondWith = vi.fn();
+  listeners.fetch({
+    request: { url: `${pageOrigin}/pocket-ledger/stats`, method: 'GET', mode: 'navigate' },
+    respondWith,
+    waitUntil: () => {},
+  });
+  const fallback = await respondWith.mock.calls[0][0];
+  expect(fallback).toEqual({ url: `${pageOrigin}/pocket-ledger/index.html` });
+});

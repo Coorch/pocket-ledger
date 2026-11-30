@@ -1,5 +1,12 @@
 const CACHE = 'pocket-ledger-' + (self.ledgerBuild?.version ?? 'v2');
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', ...(self.ledgerBuild?.assets ?? [])];
+const BASE = self.ledgerBuild?.base ?? (self.location.href ? new URL('./', self.location.href).pathname : '/');
+const SHELL = [
+  BASE,
+  `${BASE}index.html`,
+  `${BASE}manifest.webmanifest`,
+  `${BASE}icon.svg`,
+  ...(self.ledgerBuild?.assets ?? []),
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(path =>
@@ -14,7 +21,12 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (
+    request.method !== 'GET'
+    || url.origin !== self.location.origin
+    || url.pathname.startsWith('/api/')
+    || url.pathname.startsWith(`${BASE}api/`)
+  ) return;
 
   event.respondWith((async () => {
     try {
@@ -25,8 +37,10 @@ self.addEventListener('fetch', event => {
       }
       return response;
     } catch {
-      return await caches.match(request) ||
-        (request.mode === 'navigate' && await caches.match('/index.html')) || Response.error();
+      const indexUrl = new URL(`${BASE}index.html`, self.location.origin).href;
+      return await caches.match(request)
+        || (request.mode === 'navigate' && (await caches.match(indexUrl) || await caches.match(`${BASE}index.html`)))
+        || Response.error();
     }
   })());
 });
