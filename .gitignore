@@ -3,4 +3,5 @@ dist/
 data/
 .DS_Store
 *.log
+*.tsbuildinfo
 .codex-last-message.md
