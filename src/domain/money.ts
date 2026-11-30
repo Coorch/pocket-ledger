@@ -25,3 +25,23 @@ export function formatCents(cents: number, opts: { currency?: boolean; showSign?
   const sign = negative ? '-' : showSign && cents > 0 ? '+' : '';
   return `${sign}${currency ? '¥' : ''}${value}`;
 }
+
+export function centsToInputString(cents: number): string {
+  return (cents / 100).toFixed(2);
+}
+
+export function updateExpression(value: string, key: string): string {
+  if (key === 'C') return '';
+  if (key === '⌫') return value.slice(0, -1);
+  if (key === '=') {
+    const amount = parseAmountToCents(value);
+    return amount === null ? value : centsToInputString(amount);
+  }
+  const operand = value.split(/[+-]/).pop() ?? '';
+  if (key === '.') return operand.includes('.') ? value : value + (operand ? '.' : '0.');
+  if (key === '+' || key === '-') {
+    if (!value || operand.endsWith('.')) return value;
+    return value.replace(/[+-]$/, '') + key;
+  }
+  return /^\d$/.test(key) && !/\.\d{2}$/.test(operand) ? value + key : value;
+}

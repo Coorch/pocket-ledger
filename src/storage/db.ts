@@ -1,3 +1,4 @@
+import { generateId } from '../domain/id';
 import { createDefaultCategories } from '../domain/defaultCategories';
 import { formatLocalDate } from '../domain/date';
 import type { Category, SyncPayload, Transaction } from '../types/ledger';
@@ -69,9 +70,9 @@ export async function seedDemoData(deviceId: string): Promise<number> {
     for (let i = 0; i < count; i++) {
       const created = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 8 + i * 4).toISOString();
       const cats = ['expense-food', 'expense-transport', 'expense-shopping', 'expense-daily', 'expense-fun', 'expense-study'];
-      rows.push({ id: crypto.randomUUID(), type: 'expense', amountCents: 900 + ((offset * 137 + i * 811) % 15000), categoryId: cats[(offset + i) % cats.length], date: formatLocalDate(date), note: notes[(offset + i) % notes.length], createdAt: created, updatedAt: created, deletedAt: null, deviceId: `demo-${deviceId}` });
+      rows.push({ id: generateId(), type: 'expense', amountCents: 900 + ((offset * 137 + i * 811) % 15000), categoryId: cats[(offset + i) % cats.length], date: formatLocalDate(date), note: notes[(offset + i) % notes.length], createdAt: created, updatedAt: created, deletedAt: null, deviceId: `demo-${deviceId}` });
     }
-    if (offset === 2 || offset === 33) rows.push({ id: crypto.randomUUID(), type: 'income', amountCents: offset === 2 ? 1850000 : 320000, categoryId: offset === 2 ? 'income-salary' : 'income-parttime', date: formatLocalDate(date), note: offset === 2 ? '本月工资' : '项目兼职', createdAt: date.toISOString(), updatedAt: date.toISOString(), deletedAt: null, deviceId: `demo-${deviceId}` });
+    if (offset === 2 || offset === 33) rows.push({ id: generateId(), type: 'income', amountCents: offset === 2 ? 1850000 : 320000, categoryId: offset === 2 ? 'income-salary' : 'income-parttime', date: formatLocalDate(date), note: offset === 2 ? '本月工资' : '项目兼职', createdAt: date.toISOString(), updatedAt: date.toISOString(), deletedAt: null, deviceId: `demo-${deviceId}` });
   }
   const payload: SyncPayload = { schemaVersion: 1, exportedAt: new Date().toISOString(), deviceId, transactions: rows, categories: [] };
   await applyMergedPayload(payload); return rows.length;

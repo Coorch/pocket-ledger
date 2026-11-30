@@ -4,7 +4,7 @@ import type { Category, Transaction, TransactionType } from '../types/ledger';
 export interface CategoryStat { category: Category; amountCents: number; percentage: number; count: number }
 export interface TrendPoint { label: string; expenseCents: number; incomeCents: number }
 export interface AnalyticsResult {
-  totalExpenseCents: number; totalIncomeCents: number; balanceCents: number; transactionCount: number;
+  totalExpenseCents: number; totalIncomeCents: number; balanceCents: number; transactionCount: number; focusedTransactionCount: number;
   averageCents: number; averageLabel: '日均' | '月均'; peakPeriod: { label: string; amountCents: number } | null;
   categoryStats: CategoryStat[]; dailyTrend: TrendPoint[]; monthlyTrend: TrendPoint[]; filteredTransactions: Transaction[];
 }
@@ -41,7 +41,7 @@ export function calculateAnalytics(
   focused.forEach(t => { const key = dimension === 'month' ? t.date : t.date.slice(0, 7); periodTotals.set(key, (periodTotals.get(key) ?? 0) + t.amountCents); });
   const peak = [...periodTotals].sort((a, b) => b[1] - a[1])[0];
   return {
-    totalExpenseCents, totalIncomeCents, balanceCents: totalIncomeCents - totalExpenseCents, transactionCount: active.length,
+    totalExpenseCents, totalIncomeCents, balanceCents: totalIncomeCents - totalExpenseCents, transactionCount: active.length, focusedTransactionCount: focused.length,
     averageCents: Math.round(focusedTotal / denominator), averageLabel: dimension === 'month' ? '日均' : '月均',
     peakPeriod: peak ? { label: peak[0], amountCents: peak[1] } : null, categoryStats, dailyTrend, monthlyTrend, filteredTransactions: active,
   };

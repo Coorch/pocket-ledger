@@ -12,6 +12,12 @@ async function request<T>(path: string, token: string, init: RequestInit = {}): 
   if (!res.ok) { const msg = res.status === 401 ? 'GitHub Token 无效' : res.status === 403 ? 'GitHub Token 权限不足或请求受限' : res.status === 404 ? 'Gist 不存在或无权访问' : `GitHub 请求失败（HTTP ${res.status}）`; throw new Error(msg); }
   return res.json() as Promise<T>;
 }
+export async function testGithubGistConnection(token: string, gistId: string): Promise<void> {
+  if (!token.trim()) throw new Error('请填写 GitHub Token');
+  const id = gistId.trim();
+  await request(id ? `/gists/${encodeURIComponent(id)}` : '/gists?per_page=1', token.trim());
+}
+
 async function findOrCreate(token: string, gistId: string, initial: string): Promise<Gist> {
   if (gistId) return request<Gist>(`/gists/${gistId}`, token);
   const list = await request<Gist[]>('/gists?per_page=100', token);

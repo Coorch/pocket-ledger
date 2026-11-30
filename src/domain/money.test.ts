@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCents, parseAmountToCents } from './money';
+import { centsToInputString, updateExpression, formatCents, parseAmountToCents } from './money';
 
 describe('money', () => {
   it('解析金额与加减表达式', () => {
@@ -18,4 +18,17 @@ describe('money', () => {
     expect(formatCents(0)).toBe('¥0.00');
     expect(formatCents(123, { showSign: true })).toBe('+¥1.23');
   });
+});
+
+it.each([[1, '0.01'], [100000, '1000.00'], [123450, '1234.50'], [9999999999, '99999999.99']] as const)(
+  '金额 %i 分可编辑后原值保存', (cents, expected) => {
+    expect(centsToInputString(cents)).toBe(expected);
+    expect(parseAmountToCents(expected)).toBe(cents);
+  }
+);
+it('键盘运算限制操作符和小数精度，计算结果可以继续编辑', () => {
+  const enter = (keys: string) => Array.from(keys).reduce(updateExpression, '');
+  expect(enter('++1000++..555=')).toBe('1000.55');
+  expect(enter('1000+-1=')).toBe('999.00');
+  expect(enter('1C23⌫')).toBe('2');
 });

@@ -1,3 +1,4 @@
+import { generateId } from '../domain/id';
 import type { SyncSettings } from '../types/ledger';
 
 const DEVICE_KEY = 'pocket-ledger-device-id';
@@ -6,7 +7,7 @@ export const defaultSyncSettings: SyncSettings = { mode: 'none', githubToken: ''
 
 export function getDeviceId(): string {
   let id = localStorage.getItem(DEVICE_KEY);
-  if (!id) { id = crypto.randomUUID(); localStorage.setItem(DEVICE_KEY, id); }
+  if (!id) { id = generateId(); localStorage.setItem(DEVICE_KEY, id); }
   return id;
 }
 export function getSyncSettings(): SyncSettings {

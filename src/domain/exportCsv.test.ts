@@ -10,4 +10,10 @@ describe('CSV export',()=>{
     expect(csv.startsWith('\uFEFF日期,类型')).toBe(true); expect(csv.indexOf('new')).toBeLessThan(csv.indexOf('old'));
     expect(csv).toContain('"\'=SUM(1,2)"'); expect(csv).not.toContain('gone'); expect(csv).toContain('12.34');
   });
+  it('分类与备注均防公式注入，大额可直接求和', () => {
+    const row = { ...make('id', '2026-01-01', '+42'), amountCents: 123456 };
+    const category = { ...createDefaultCategories()[0], name: '=1+1' };
+    expect(exportTransactionsCsv([row], [category]).split('\r\n')[1])
+      .toBe("2026-01-01,支出,'=1+1,1234.56,'+42,id");
+  });
 });
